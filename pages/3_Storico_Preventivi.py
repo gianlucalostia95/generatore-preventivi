@@ -29,12 +29,16 @@ st.caption("Consulta, cerca e gestisci tutti i preventivi generati in precedenza
 # ---------------------------------------------------------------------------
 # FILTRI DI RICERCA
 # ---------------------------------------------------------------------------
-# Le etichette mostrate all'utente sono piu' chiare dei valori "preventivo"/
-# "fatturato" salvati internamente nel campo "stato" del database.
-OPZIONI_STATO = {
-    "Tutti": "Tutti",
-    "Da fatturare": "preventivo",
-    "Fatturati": "fatturato",
+# Le etichette mostrate all'utente sono piu' chiare dei valori
+# ("emesso", "accettato", "fatturato", "pagato") salvati nel campo "stato".
+OPZIONI_STATO = {"Tutti": "Tutti"}
+OPZIONI_STATO.update({etichetta: valore for valore, etichetta in database.ETICHETTE_STATO.items()})
+
+ICONE_STATO = {
+    database.STATO_EMESSO: "📤",
+    database.STATO_ACCETTATO: "🤝",
+    database.STATO_FATTURATO: "🧾",
+    database.STATO_PAGATO: "✅",
 }
 
 with st.expander("🔎 Filtri di ricerca", expanded=True):
@@ -46,7 +50,7 @@ with st.expander("🔎 Filtri di ricerca", expanded=True):
         filtro_data_da = st.date_input("Data da", value=None)
         filtro_data_a = st.date_input("Data a", value=None)
     with col3:
-        filtro_stato_etichetta = st.selectbox("Stato fatturazione", list(OPZIONI_STATO.keys()))
+        filtro_stato_etichetta = st.selectbox("Stato", list(OPZIONI_STATO.keys()))
         filtro_importo_min = st.number_input("Importo minimo (EUR)", min_value=0.0, value=0.0, step=10.0)
         filtro_importo_max = st.number_input(
             "Importo massimo (EUR)", min_value=0.0, value=0.0, step=10.0,
@@ -92,7 +96,7 @@ else:
                 "Subtotale": p["subtotale"],
                 "IVA": p["totale_iva"],
                 "Totale": p["totale"],
-                "Stato": "Fatturato" if p["stato"] == "fatturato" else "Da fatturare",
+                "Stato": database.etichetta_stato(p["stato"]),
                 "Numero Fattura": p["numero_fattura"] or "",
                 "Data Fattura": p["data_fattura"] or "",
             }
@@ -108,7 +112,7 @@ else:
 
     # --- Elenco preventivi, con azioni rapide su ciascuno ----------------
     for p in preventivi:
-        indicatore_stato = "🧾 Fatturato" if p["stato"] == "fatturato" else "Da fatturare"
+        indicatore_stato = f"{ICONE_STATO.get(p['stato'], '')} {database.etichetta_stato(p['stato'])}"
         etichetta = f"{p['numero']} — {p['cliente_nome']} — {p['totale']:.2f} EUR — {indicatore_stato}"
 
         with st.expander(etichetta):
@@ -120,8 +124,30 @@ else:
             )
             if p["note"]:
                 st.write(f"**Note:** {p['note']}")
-            if p["stato"] == "fatturato":
+            if p["data_accettazione"]:
+                st.write(f"**Accettato il:** {p['data_accettazione']}")
+            if p["numero_fattura"]:
                 st.write(f"**Fattura:** {p['numero_fattura']} del {p['data_fattura']}")
+            if p["data_pagamento"]:
+                st.write(f"**Pagata il:** {p['data_pagamento']}")
+
+            # --- Avanzamento manuale dello stato -------------------------
+            if p["stato"] == database.STATO_EMESSO:
+                if st.button("🤝 Segna come accettato", key=f"accetta_{p['id']}"):
+                    database.imposta_accettazione(p["id"], accettato=True)
+                    st.rerun()
+            elif p["stato"] == database.STATO_ACCETTATO:
+                if st.button("↩️ Segna come non accettato", key=f"non_accettato_{p['id']}"):
+                    database.imposta_accettazione(p["id"], accettato=False)
+                    st.rerun()
+            elif p["stato"] == database.STATO_FATTURATO:
+                if st.button("✅ Segna fattura come pagata", key=f"pagato_{p['id']}"):
+                    database.imposta_pagamento(p["id"], pagato=True)
+                    st.rerun()
+            elif p["stato"] == database.STATO_PAGATO:
+                if st.button("↩️ Segna fattura come non pagata", key=f"non_pagato_{p['id']}"):
+                    database.imposta_pagamento(p["id"], pagato=False)
+                    st.rerun()
 
             # --- Azioni sul preventivo -----------------------------------
             col_dup, col_mod, col_elim = st.columns(3)
@@ -159,7 +185,7 @@ else:
 
             with col_fattura1:
                 etichetta_pulsante_fattura = (
-                    "🔄 Rigenera PDF Fattura" if p["stato"] == "fatturato" else "🧾 Genera Fattura PDF"
+                    "🔄 Rigenera PDF Fattura" if p["numero_fattura"] else "🧾 Genera Fattura PDF"
                 )
                 if st.button(etichetta_pulsante_fattura, key=f"genera_fattura_{p['id']}"):
                     preventivo_completo = database.genera_fattura_da_preventivo(p["id"])
@@ -195,7 +221,7 @@ else:
                     st.rerun()
 
             with col_fattura2:
-                if p["stato"] == "fatturato":
+                if p["stato"] == database.STATO_FATTURATO:
                     if st.button("↩️ Annulla fatturazione", key=f"annulla_fattura_{p['id']}"):
                         database.annulla_fattura(p["id"])
                         st.session_state.pop(f"pdf_fattura_{p['id']}", None)

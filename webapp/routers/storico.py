@@ -86,7 +86,7 @@ def esporta_csv(
                 f"{preventivo['subtotale']:.2f}",
                 f"{preventivo['totale_iva']:.2f}",
                 f"{preventivo['totale']:.2f}",
-                preventivo["stato"],
+                database.etichetta_stato(preventivo["stato"]),
                 preventivo.get("numero_fattura") or "",
                 preventivo.get("data_fattura") or "",
             ]
@@ -122,7 +122,7 @@ def esporta_xlsx(
                 preventivo["subtotale"],
                 preventivo["totale_iva"],
                 preventivo["totale"],
-                "Fatturato" if preventivo["stato"] == "fatturato" else "Da fatturare",
+                database.etichetta_stato(preventivo["stato"]),
                 preventivo.get("numero_fattura") or "",
                 date.fromisoformat(preventivo["data_fattura"]) if preventivo.get("data_fattura") else "",
             ]
@@ -132,7 +132,7 @@ def esporta_xlsx(
         titolo_foglio="Storico",
         intestazioni=["Numero", "Data", "Cliente", "Subtotale", "IVA", "Totale", "Stato", "Numero Fattura", "Data Fattura"],
         righe=righe,
-        larghezze=[14, 12, 26, 12, 12, 12, 14, 16, 14],
+        larghezze=[14, 12, 26, 12, 12, 12, 20, 16, 14],
         formati_colonna={2: "DD/MM/YYYY", 4: "#,##0.00", 5: "#,##0.00", 6: "#,##0.00", 9: "DD/MM/YYYY"},
     )
     return StreamingResponse(

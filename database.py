@@ -28,6 +28,31 @@ from pathlib import Path
 PERCORSO_DATABASE = Path(__file__).parent / "preventivi.db"
 
 
+# Stati del ciclo di vita di un preventivo, nell'ordine in cui si susseguono.
+# Il valore e' quello salvato nella colonna "stato"; l'etichetta e' quella
+# mostrata all'utente (storico, filtri, esportazioni).
+#   emesso    -> preventivo creato e inviato al cliente
+#   accettato -> il cliente ha accettato il preventivo (segnato a mano)
+#   fatturato -> e' stata generata la fattura (automatico)
+#   pagato    -> la fattura e' stata incassata (segnato a mano)
+STATO_EMESSO = "emesso"
+STATO_ACCETTATO = "accettato"
+STATO_FATTURATO = "fatturato"
+STATO_PAGATO = "pagato"
+
+ETICHETTE_STATO = {
+    STATO_EMESSO: "Preventivo emesso",
+    STATO_ACCETTATO: "Preventivo accettato",
+    STATO_FATTURATO: "Fattura emessa",
+    STATO_PAGATO: "Fattura pagata",
+}
+
+
+def etichetta_stato(stato: str) -> str:
+    """Etichetta leggibile di uno stato (es. "fatturato" -> "Fattura emessa")."""
+    return ETICHETTE_STATO.get(stato, stato or "")
+
+
 class NumeroPreventivoEsistente(Exception):
     """Sollevata quando si cerca di salvare un preventivo con un numero gia' in uso."""
 
@@ -72,7 +97,7 @@ def inizializza_database() -> None:
             numero TEXT NOT NULL UNIQUE,
             data TEXT NOT NULL,
             validita_giorni INTEGER,
-            stato TEXT NOT NULL DEFAULT 'preventivo',
+            stato TEXT NOT NULL DEFAULT 'emesso',
             note TEXT,
             mittente_nome TEXT,
             mittente_piva TEXT,
@@ -127,6 +152,16 @@ def inizializza_database() -> None:
         connessione.execute("ALTER TABLE preventivi ADD COLUMN sconto_tipo TEXT")
     if "sconto_valore" not in colonne_esistenti:
         connessione.execute("ALTER TABLE preventivi ADD COLUMN sconto_valore REAL")
+    # Date in cui il preventivo e' stato accettato e la fattura pagata.
+    if "data_accettazione" not in colonne_esistenti:
+        connessione.execute("ALTER TABLE preventivi ADD COLUMN data_accettazione TEXT")
+    if "data_pagamento" not in colonne_esistenti:
+        connessione.execute("ALTER TABLE preventivi ADD COLUMN data_pagamento TEXT")
+    # Le versioni precedenti usavano lo stato 'preventivo' per i preventivi
+    # non ancora fatturati: corrisponde al nuovo stato 'emesso'.
+    connessione.execute(
+        "UPDATE preventivi SET stato = ? WHERE stato = 'preventivo'", (STATO_EMESSO,)
+    )
 
     connessione.commit()
     connessione.close()
@@ -290,18 +325,22 @@ def salva_preventivo(dati: dict, voci: list, preventivo_id: int = None) -> int:
             cursore = connessione.execute(
                 """
                 INSERT INTO preventivi (
-                    numero, data, validita_giorni, note,
+                    numero, data, validita_giorni, note, stato,
                     mittente_nome, mittente_piva, mittente_indirizzo, mittente_contatti, mittente_iban,
                     cliente_id, cliente_nome, cliente_indirizzo, cliente_piva, cliente_email,
                     subtotale, totale_iva, totale, creato_il
                 ) VALUES (
-                    :numero, :data, :validita_giorni, :note,
+                    :numero, :data, :validita_giorni, :note, :stato,
                     :mittente_nome, :mittente_piva, :mittente_indirizzo, :mittente_contatti, :mittente_iban,
                     :cliente_id, :cliente_nome, :cliente_indirizzo, :cliente_piva, :cliente_email,
                     :subtotale, :totale_iva, :totale, :creato_il
                 )
                 """,
-                {**dati, "creato_il": datetime.now().isoformat(timespec="seconds")},
+                {
+                    **dati,
+                    "stato": STATO_EMESSO,
+                    "creato_il": datetime.now().isoformat(timespec="seconds"),
+                },
             )
             id_salvato = cursore.lastrowid
 
@@ -430,7 +469,8 @@ def genera_fattura_da_preventivo(preventivo_id: int, sconto_tipo: str = None, sc
     """
     Trasforma un preventivo in fattura: se non e' mai stato fatturato, gli
     assegna un nuovo numero di fattura progressivo, la data odierna e lo
-    stato 'fatturato'; se vengono indicati, salva anche lo sconto da
+    stato 'fatturato' (se non era ancora stato segnato come accettato, la
+    fatturazione vale come accettazione e ne registra la data); se vengono indicati, salva anche lo sconto da
     applicare in fattura (non modifica il preventivo originale, solo come
     viene fatturato). Se era gia' stato fatturato in precedenza, riutilizza
     lo stesso numero, la stessa data e lo stesso sconto gia' salvato (cosi'
@@ -448,23 +488,30 @@ def genera_fattura_da_preventivo(preventivo_id: int, sconto_tipo: str = None, sc
     if not preventivo.get("numero_fattura"):
         numero_fattura = prossimo_numero_fattura()
         data_fattura = date.today().isoformat()
+        data_accettazione = preventivo.get("data_accettazione") or data_fattura
 
         connessione = ottieni_connessione()
         connessione.execute(
             """
             UPDATE preventivi
-            SET numero_fattura = ?, data_fattura = ?, stato = 'fatturato',
-                sconto_tipo = ?, sconto_valore = ?
+            SET numero_fattura = ?, data_fattura = ?, stato = ?,
+                sconto_tipo = ?, sconto_valore = ?, data_accettazione = ?,
+                data_pagamento = NULL
             WHERE id = ?
             """,
-            (numero_fattura, data_fattura, sconto_tipo, sconto_valore, preventivo_id),
+            (
+                numero_fattura, data_fattura, STATO_FATTURATO,
+                sconto_tipo, sconto_valore, data_accettazione, preventivo_id,
+            ),
         )
         connessione.commit()
         connessione.close()
 
         preventivo["numero_fattura"] = numero_fattura
         preventivo["data_fattura"] = data_fattura
-        preventivo["stato"] = "fatturato"
+        preventivo["stato"] = STATO_FATTURATO
+        preventivo["data_accettazione"] = data_accettazione
+        preventivo["data_pagamento"] = None
         preventivo["sconto_tipo"] = sconto_tipo
         preventivo["sconto_valore"] = sconto_valore
 
@@ -473,20 +520,63 @@ def genera_fattura_da_preventivo(preventivo_id: int, sconto_tipo: str = None, sc
 
 def annulla_fattura(preventivo_id: int) -> None:
     """
-    Annulla la fatturazione di un preventivo: rimuove numero, data e
-    l'eventuale sconto della fattura, riportando lo stato a 'preventivo'.
-    Il preventivo stesso non viene toccato.
+    Annulla la fatturazione di un preventivo: rimuove numero, data,
+    l'eventuale sconto e l'eventuale pagamento della fattura, riportando lo
+    stato a 'accettato' (un preventivo fatturato era stato accettato). Il
+    preventivo stesso non viene toccato.
     """
     connessione = ottieni_connessione()
     connessione.execute(
         """
         UPDATE preventivi
-        SET numero_fattura = NULL, data_fattura = NULL, stato = 'preventivo',
-            sconto_tipo = NULL, sconto_valore = NULL
+        SET numero_fattura = NULL, data_fattura = NULL, stato = ?,
+            sconto_tipo = NULL, sconto_valore = NULL, data_pagamento = NULL
         WHERE id = ?
         """,
-        (preventivo_id,),
+        (STATO_ACCETTATO, preventivo_id),
     )
+    connessione.commit()
+    connessione.close()
+
+
+def imposta_accettazione(preventivo_id: int, accettato: bool) -> None:
+    """
+    Segna un preventivo come accettato dal cliente (con la data odierna),
+    oppure lo riporta a 'emesso'. Agisce solo sui preventivi non ancora
+    fatturati: una volta emessa la fattura, l'accettazione resta registrata.
+    """
+    connessione = ottieni_connessione()
+    if accettato:
+        connessione.execute(
+            "UPDATE preventivi SET stato = ?, data_accettazione = ? WHERE id = ? AND stato = ?",
+            (STATO_ACCETTATO, date.today().isoformat(), preventivo_id, STATO_EMESSO),
+        )
+    else:
+        connessione.execute(
+            "UPDATE preventivi SET stato = ?, data_accettazione = NULL WHERE id = ? AND stato = ?",
+            (STATO_EMESSO, preventivo_id, STATO_ACCETTATO),
+        )
+    connessione.commit()
+    connessione.close()
+
+
+def imposta_pagamento(preventivo_id: int, pagato: bool) -> None:
+    """
+    Segna la fattura di un preventivo come pagata (con la data odierna),
+    oppure la riporta a 'fatturato'. Agisce solo sui preventivi gia'
+    fatturati.
+    """
+    connessione = ottieni_connessione()
+    if pagato:
+        connessione.execute(
+            "UPDATE preventivi SET stato = ?, data_pagamento = ? WHERE id = ? AND stato = ?",
+            (STATO_PAGATO, date.today().isoformat(), preventivo_id, STATO_FATTURATO),
+        )
+    else:
+        connessione.execute(
+            "UPDATE preventivi SET stato = ?, data_pagamento = NULL WHERE id = ? AND stato = ?",
+            (STATO_FATTURATO, preventivo_id, STATO_PAGATO),
+        )
     connessione.commit()
     connessione.close()
 

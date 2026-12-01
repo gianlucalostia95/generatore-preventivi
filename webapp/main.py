@@ -49,7 +49,8 @@ def home(request: Request):
     tutti = database.elenco_preventivi({})
     numero_preventivi = len(tutti)
     somma_preventivi = round(sum(p["totale"] for p in tutti), 2)
-    fatture = [p for p in tutti if p["stato"] == "fatturato"]
+    # Fatture emesse, pagate o no: hanno tutte un numero di fattura.
+    fatture = [p for p in tutti if p.get("numero_fattura")]
     numero_fatture = len(fatture)
     somma_fatture = round(sum(importo_netto_fattura(p) for p in fatture), 2)
     tasso_conversione = round((numero_fatture / numero_preventivi) * 100, 1) if numero_preventivi else 0.0

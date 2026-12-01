@@ -38,8 +38,9 @@
       <label for="f-stato">Stato</label>
       <select id="f-stato" name="stato">
         <option value="Tutti" {{ 'selected' if filtri.stato == 'Tutti' }}>Tutti</option>
-        <option value="preventivo" {{ 'selected' if filtri.stato == 'preventivo' }}>Da fatturare</option>
-        <option value="fatturato" {{ 'selected' if filtri.stato == 'fatturato' }}>Fatturati</option>
+        {% for valore, etichetta in ETICHETTE_STATO.items() %}
+          <option value="{{ valore }}" {{ 'selected' if filtri.stato == valore }}>{{ etichetta }}</option>
+        {% endfor %}
       </select>
     </div>
     <div class="campo">
@@ -60,12 +61,33 @@
         <details class="scheda">
           <summary>
             <span>{{ p.numero }} &mdash; {{ p.cliente_nome }} &mdash; <span class="cifra">{{ "%.2f"|format(p.totale) }} EUR</span></span>
-            <span class="etichetta-stato {{ 'fatturato' if p.stato == 'fatturato' }}">{{ 'Fatturato' if p.stato == 'fatturato' else 'Da fatturare' }}</span>
+            <span class="etichetta-stato stato-{{ p.stato }}">{{ p.stato|etichetta_stato }}</span>
           </summary>
           <div class="scheda-corpo">
             <p><strong>Data:</strong> {{ p.data }} &nbsp;·&nbsp; <strong>Subtotale:</strong> <span class="cifra">{{ "%.2f"|format(p.subtotale) }} EUR</span> &nbsp;·&nbsp; <strong>IVA:</strong> <span class="cifra">{{ "%.2f"|format(p.totale_iva) }} EUR</span></p>
             {% if p.note %}<p><strong>Note:</strong> {{ p.note }}</p>{% endif %}
-            {% if p.numero_fattura %}<p><strong>Fattura:</strong> {{ p.numero_fattura }} del {{ p.data_fattura }}</p>{% endif %}
+            {% if p.data_accettazione %}<p><strong>Accettato il:</strong> {{ p.data_accettazione }}</p>{% endif %}
+            {% if p.numero_fattura %}<p><strong>Fattura:</strong> {{ p.numero_fattura }} del {{ p.data_fattura }}{% if p.data_pagamento %} &nbsp;·&nbsp; <strong>Pagata il:</strong> {{ p.data_pagamento }}{% endif %}</p>{% endif %}
+
+            <div class="azioni-scheda">
+              {% if p.stato == 'emesso' %}
+                <form method="post" action="/preventivi/{{ p.id }}/accetta" style="display:inline;" data-azione-storico>
+                  <button type="submit" class="bottone bottone-secondario bottone-piccolo">Segna come accettato</button>
+                </form>
+              {% elif p.stato == 'accettato' %}
+                <form method="post" action="/preventivi/{{ p.id }}/accetta/annulla" style="display:inline;" data-azione-storico>
+                  <button type="submit" class="bottone bottone-secondario bottone-piccolo">Segna come non accettato</button>
+                </form>
+              {% elif p.stato == 'fatturato' %}
+                <form method="post" action="/preventivi/{{ p.id }}/pagamento" style="display:inline;" data-azione-storico>
+                  <button type="submit" class="bottone bottone-secondario bottone-piccolo">Segna fattura come pagata</button>
+                </form>
+              {% elif p.stato == 'pagato' %}
+                <form method="post" action="/preventivi/{{ p.id }}/pagamento/annulla" style="display:inline;" data-azione-storico>
+                  <button type="submit" class="bottone bottone-secondario bottone-piccolo">Segna fattura come non pagata</button>
+                </form>
+              {% endif %}
+            </div>
 
             <div class="azioni-scheda">
               <a class="bottone bottone-secondario bottone-piccolo" href="/preventivi/{{ p.id }}/modifica">Modifica</a>
@@ -78,9 +100,11 @@
             <div class="azioni-scheda">
               {% if p.numero_fattura %}
                 <a class="bottone bottone-primario bottone-piccolo" href="/preventivi/{{ p.id }}/fattura.pdf">Scarica fattura PDF</a>
-                <form method="post" action="/preventivi/{{ p.id }}/fattura/annulla" style="display:inline;" data-azione-storico>
-                  <button type="submit" class="bottone bottone-secondario bottone-piccolo">Annulla fatturazione</button>
-                </form>
+                {% if p.stato != 'pagato' %}
+                  <form method="post" action="/preventivi/{{ p.id }}/fattura/annulla" style="display:inline;" data-azione-storico>
+                    <button type="submit" class="bottone bottone-secondario bottone-piccolo">Annulla fatturazione</button>
+                  </form>
+                {% endif %}
               {% else %}
                 <button type="button" class="bottone bottone-primario bottone-piccolo" data-apri-modale-fattura data-preventivo-id="{{ p.id }}">Genera fattura PDF</button>
               {% endif %}
