@@ -1,0 +1,18 @@
+{
+  "name": "Generatore di Preventivi",
+  "short_name": "Preventivi",
+  "description": "Preventivi e fatture di cortesia in PDF, con anagrafica clienti e storico.",
+  "lang": "it",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef1ef",
+  "theme_color": "#0f6b4c",
+  "icons": [
+    { "src": "/static/icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icone/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

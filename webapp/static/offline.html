@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f6b4c">
+  <title>Preventivi — offline</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .offline { max-width: 26rem; margin: 18vh auto 0; padding: 0 16px; text-align: center; }
+    .offline img { width: 64px; height: 64px; }
+    .offline h1 { margin: 1rem 0 0.5rem; }
+    .offline p { color: var(--ink-soft); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main class="offline">
+    <img src="/static/favicon.svg" alt="">
+    <h1>Server non raggiungibile</h1>
+    <p>L'app ha bisogno di collegarsi al server per mostrare preventivi e clienti. Controlla la connessione (o che il computer con il sito sia acceso) e riprova.</p>
+    <p><button type="button" class="bottone bottone-primario" onclick="location.reload()">Riprova</button></p>
+  </main>
+</body>
+</html>

@@ -15,6 +15,7 @@ if str(RADICE_PROGETTO) not in sys.path:
     sys.path.insert(0, str(RADICE_PROGETTO))
 
 from fastapi import FastAPI, Request  # noqa: E402
+from fastapi.responses import FileResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 import database  # noqa: E402
@@ -42,6 +43,24 @@ app.include_router(clienti.router)
 app.include_router(profilo.router)
 app.include_router(storico.router)
 app.include_router(pannello.router)
+
+CARTELLA_STATIC = Path(__file__).parent / "static"
+
+
+# App installabile (PWA): il service worker deve essere servito dalla radice
+# del sito ("/sw.js") per poter gestire tutte le pagine, non solo /static/.
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    return FileResponse(
+        CARTELLA_STATIC / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def manifest():
+    return FileResponse(CARTELLA_STATIC / "manifest.webmanifest", media_type="application/manifest+json")
 
 
 @app.get("/")

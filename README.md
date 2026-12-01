@@ -80,6 +80,22 @@ L'app si apre automaticamente nel browser su `http://localhost:8501`.
 Per fermare il server avviato in questo modo (nascosto, senza finestra),
 usa **`ferma_preventivi.bat`**.
 
+## App sul telefono (Android e iOS)
+
+Il sito web (cartella `webapp/`) si puo' installare sul telefono come
+un'app, con la propria icona e a schermo intero, senza passare dagli store
+(Progressive Web App). Serve che il sito sia raggiungibile dal telefono
+tramite **HTTPS con un certificato valido** (es. il sito pubblicato su
+Render).
+
+- **Android (Chrome)**: apri il sito, menu ⋮ → **Installa app** (o
+  "Aggiungi a schermata Home").
+- **iPhone/iPad (Safari)**: apri il sito, pulsante **Condividi** →
+  **Aggiungi alla schermata Home**.
+
+L'app mostra sempre i dati aggiornati del server: senza connessione
+compare una pagina che invita a riprovare.
+
 ## Struttura del progetto
 
 ```
