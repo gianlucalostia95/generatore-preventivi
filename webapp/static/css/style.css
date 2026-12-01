@@ -21,6 +21,15 @@
   --danger: #a3342a;
   --danger-soft: #f6e4e1;
   --focus: #1f6fb2;
+  /* Badge degli stati del preventivo (storico) */
+  --stato-emesso-bg: #e2e7e3;
+  --stato-emesso-ink: #52605a;
+  --stato-accettato-bg: #dde9f6;
+  --stato-accettato-ink: #1d5a92;
+  --stato-fatturato-bg: #f8ead0;
+  --stato-fatturato-ink: #8a5a0b;
+  --stato-pagato-bg: #dcf0e6;
+  --stato-pagato-ink: #0f6b4c;
   --radius: 8px;
   --ombra: 0 1px 2px rgba(20, 30, 25, 0.06), 0 4px 10px rgba(20, 30, 25, 0.05);
 }
@@ -40,6 +49,14 @@
     --danger: #e2776a;
     --danger-soft: #3a1f1c;
     --focus: #6fb4e0;
+    --stato-emesso-bg: #2a332d;
+    --stato-emesso-ink: #a9b6ad;
+    --stato-accettato-bg: #182b3d;
+    --stato-accettato-ink: #8cc0ea;
+    --stato-fatturato-bg: #3a2c12;
+    --stato-fatturato-ink: #e8b65c;
+    --stato-pagato-bg: #163428;
+    --stato-pagato-ink: #35b889;
     --ombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
   }
 }
@@ -448,6 +465,7 @@ a:hover { text-decoration: underline; }
 
 .etichetta-stato {
   display: inline-block;
+  white-space: nowrap;
   font-size: 0.72rem;
   font-weight: 600;
   padding: 0.15rem 0.55rem;
@@ -455,7 +473,10 @@ a:hover { text-decoration: underline; }
   background: var(--surface-2);
   color: var(--ink-soft);
 }
-.etichetta-stato.fatturato { background: var(--accent-soft); color: var(--accent); }
+.etichetta-stato.stato-emesso { background: var(--stato-emesso-bg); color: var(--stato-emesso-ink); }
+.etichetta-stato.stato-accettato { background: var(--stato-accettato-bg); color: var(--stato-accettato-ink); }
+.etichetta-stato.stato-fatturato { background: var(--stato-fatturato-bg); color: var(--stato-fatturato-ink); }
+.etichetta-stato.stato-pagato { background: var(--stato-pagato-bg); color: var(--stato-pagato-ink); }
 
 .azioni-scheda { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
 

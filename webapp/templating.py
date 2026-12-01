@@ -5,6 +5,8 @@ from pathlib import Path
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
+import database
+
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
 
@@ -20,3 +22,8 @@ def _tojson(valore) -> Markup:
 
 
 templates.env.filters["tojson"] = _tojson
+
+# Stati del preventivo (emesso / accettato / fatturato / pagato) e relative
+# etichette, disponibili in tutti i template.
+templates.env.globals["ETICHETTE_STATO"] = database.ETICHETTE_STATO
+templates.env.filters["etichetta_stato"] = database.etichetta_stato

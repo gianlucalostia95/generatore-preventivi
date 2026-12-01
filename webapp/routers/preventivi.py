@@ -370,3 +370,29 @@ def scarica_fattura(preventivo_id: int, sconto_tipo: str = None, sconto_valore: 
 def annulla_fattura(preventivo_id: int):
     database.annulla_fattura(preventivo_id)
     return RedirectResponse(url="/storico", status_code=303)
+
+
+# Avanzamento manuale dello stato: accettazione del preventivo da parte del
+# cliente e pagamento della fattura (con le rispettive azioni di annullamento).
+@router.post("/preventivi/{preventivo_id}/accetta")
+def segna_accettato(preventivo_id: int):
+    database.imposta_accettazione(preventivo_id, accettato=True)
+    return RedirectResponse(url="/storico", status_code=303)
+
+
+@router.post("/preventivi/{preventivo_id}/accetta/annulla")
+def annulla_accettazione(preventivo_id: int):
+    database.imposta_accettazione(preventivo_id, accettato=False)
+    return RedirectResponse(url="/storico", status_code=303)
+
+
+@router.post("/preventivi/{preventivo_id}/pagamento")
+def segna_pagato(preventivo_id: int):
+    database.imposta_pagamento(preventivo_id, pagato=True)
+    return RedirectResponse(url="/storico", status_code=303)
+
+
+@router.post("/preventivi/{preventivo_id}/pagamento/annulla")
+def annulla_pagamento(preventivo_id: int):
+    database.imposta_pagamento(preventivo_id, pagato=False)
+    return RedirectResponse(url="/storico", status_code=303)

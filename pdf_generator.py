@@ -13,6 +13,36 @@ from datetime import date, timedelta
 
 from fpdf import FPDF
 
+# Dicitura mostrata a pie' di pagina sulle fatture: il PDF generato dall'app
+# e' un documento di cortesia, non la fattura fiscalmente valida (che in
+# Italia, quando prevista, va emessa in formato elettronico tramite SdI).
+NOTA_FATTURA_DI_CORTESIA = (
+    "Documento di cortesia privo di valore fiscale: non sostituisce la fattura "
+    "elettronica trasmessa tramite il Sistema di Interscambio (SdI)."
+)
+
+
+class DocumentoPDF(FPDF):
+    """
+    FPDF con un pie' di pagina facoltativo, ripetuto in fondo a ogni pagina:
+    testo piccolo, corsivo e grigio, cosi' da restare leggibile senza
+    competere con il contenuto del documento.
+    """
+
+    nota_pie_pagina = ""
+
+    def footer(self):
+        if not self.nota_pie_pagina:
+            return
+        self.set_y(-16)
+        self.set_draw_color(200, 200, 200)
+        self.line(self.l_margin, self.get_y(), self.w - self.r_margin, self.get_y())
+        self.ln(2)
+        self.set_font("Helvetica", "I", 8)
+        self.set_text_color(130, 130, 130)
+        self.multi_cell(0, 4, sanifica_testo(self.nota_pie_pagina), align="C")
+        self.set_text_color(0, 0, 0)
+
 
 def sanifica_testo(testo) -> str:
     """
@@ -77,13 +107,20 @@ def genera_pdf_documento(
             lo sconto): questa funzione si limita a mostrare anche il
             subtotale originale e la riga dello sconto per trasparenza.
 
+    Le fatture riportano a pie' di ogni pagina la dicitura
+    `NOTA_FATTURA_DI_CORTESIA`, in grigio e in corpo piu' piccolo.
+
     Ogni voce puo' avere una propria aliquota IVA: il riepilogo finale
     mostra il totale IVA raggruppato per ciascuna aliquota utilizzata.
 
     Restituisce il contenuto del PDF come bytes, pronto per il download.
     """
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
-    pdf.set_auto_page_break(auto=True, margin=20)
+    pdf = DocumentoPDF(orientation="P", unit="mm", format="A4")
+    if tipo_documento == "FATTURA":
+        pdf.nota_pie_pagina = NOTA_FATTURA_DI_CORTESIA
+    # Margine inferiore di 22 mm: lascia spazio al pie' di pagina senza
+    # che il contenuto ci finisca sopra.
+    pdf.set_auto_page_break(auto=True, margin=22)
     pdf.add_page()
 
     # --- Intestazione: dati di chi emette il documento ---------------

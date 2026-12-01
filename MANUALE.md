@@ -227,9 +227,21 @@ Un unico modulo con i propri dati aziendali, da compilare una sola volta
 
 Mostra l'elenco di tutti i preventivi generati, con un pannello di
 **filtri di ricerca**: cliente, numero preventivo, intervallo di date,
-importo minimo/massimo e **stato di fatturazione** (menu a tendina con
-"Tutti" / "Da fatturare" / "Fatturati") — utile per capire a colpo
-d'occhio quali preventivi sono già stati fatturati e quali no.
+importo minimo/massimo e **stato** del preventivo — utile per capire a
+colpo d'occhio a che punto è ogni preventivo.
+
+Ogni preventivo ha uno di questi quattro stati, mostrato con
+un'etichetta colorata:
+
+| Stato | Come ci si arriva |
+|---|---|
+| **Preventivo emesso** | Automatico, quando il preventivo viene creato. |
+| **Preventivo accettato** | A mano, con **"Segna come accettato"** quando il cliente accetta (si può tornare indietro con "Segna come non accettato"). |
+| **Fattura emessa** | Automatico, quando si genera la fattura (anche partendo da un preventivo non ancora segnato come accettato: la fatturazione vale come accettazione). |
+| **Fattura pagata** | A mano, con **"Segna fattura come pagata"** quando arriva il pagamento (si può tornare indietro con "Segna fattura come non pagata"). |
+
+Le date di accettazione e di pagamento vengono registrate e mostrate
+nel dettaglio del preventivo.
 
 Per ogni preventivo trovato (in un riquadro espandibile) sono disponibili
 queste azioni:
@@ -248,13 +260,13 @@ Più sotto, nella sezione **"🧾 Fatturazione"**:
   una numerazione dedicata e progressiva (es. `FT-2026-001`, indipendente
   dal numero del preventivo) e la data odierna, poi genera il PDF della
   fattura — scaricabile con il pulsante che compare subito dopo. Il
-  preventivo viene automaticamente marcato come "Fatturato" nello storico.
+  preventivo passa automaticamente allo stato "Fattura emessa" nello storico.
 - Rigenerando il PDF di un preventivo già fatturato (pulsante **"🔄
   Rigenera PDF Fattura"**), viene riutilizzato lo **stesso numero di
   fattura**: non ne viene creato uno nuovo ogni volta che si riscarica il
   documento.
-- **↩️ Annulla fatturazione** (visibile solo se già fatturato): riporta il
-  preventivo allo stato "Da fatturare". Se in seguito si genera di nuovo
+- **↩️ Annulla fatturazione** (visibile solo se fatturato e non ancora
+  pagato): riporta il preventivo allo stato "Preventivo accettato". Se in seguito si genera di nuovo
   la fattura, viene assegnato un **numero completamente nuovo**: un
   numero di fattura annullato non viene mai riutilizzato, per non avere
   due fatture diverse con lo stesso numero nella numerazione fiscale.
@@ -265,6 +277,9 @@ Più sotto, nella sezione **"🧾 Fatturazione"**:
   > previsto dalla normativa italiana. Per le fatture che richiedono
   > invio allo SdI, va comunque usato il proprio canale abituale
   > (commercialista, software gestionale, ecc.).
+  > Per ricordarlo anche a chi riceve il documento, ogni fattura PDF
+  > riporta a piè di pagina, in grigio, la dicitura *"Documento di
+  > cortesia privo di valore fiscale"*.
 
 In cima ai risultati, il pulsante **"⬇️ Esporta elenco in CSV"** scarica
 la lista dei preventivi filtrati (incluso numero e data fattura, se
