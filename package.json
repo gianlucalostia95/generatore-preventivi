@@ -4,7 +4,7 @@
   "private": true,
   "description": "Preventivi e fatture di cortesia in PDF: app web local-first (browser, PWA, APK Android).",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },

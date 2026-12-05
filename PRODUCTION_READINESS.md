@@ -301,3 +301,56 @@ Effort: **S** = meno di mezza giornata · **M** = 1-3 giorni · **L** = più di 
 | Test automatici del progetto | nessuno presente |
 | Build / avvio del sito Render | non verificabile da questo ambiente (rete bloccata) |
 | Test su dispositivi reali (Android/iOS) | non eseguiti |
+
+---
+
+## 8. Stato dopo le correzioni (5 dicembre 2026)
+
+Vincolo richiesto: **costo zero**. Per questo l'app è stata riscritta come
+applicazione **local-first**: nessun server, nessun account, dati sul
+dispositivo (IndexedDB). Il sito è statico su GitHub Pages (gratuito per un
+repository pubblico), l'APK Android è compilato da GitHub Actions, su iPhone si
+installa come PWA. Senza server spariscono alla radice i problemi di accesso
+pubblico, persistenza sul deploy e hardening HTTP.
+
+**Nuovo verdetto: pronta per un test con utenti reali di fiducia (uso
+personale, un dispositivo per persona). Maturità stimata 7/10.** Non pronta per
+la vendita: vedi i limiti residui.
+
+| Punto | Stato | Come è stato risolto (verificato) |
+|---|---|---|
+| B1 / C1 accesso pubblico | Risolto | Nessun server né API: i dati non escono dal dispositivo. |
+| B2 / C2 perdita dati, backup | Risolto | IndexedDB persistente (`navigator.storage.persist`), backup/ripristino JSON con validazione, promemoria dopo 30 giorni. Test: `test/unit/db.test.mjs`, e2e "backup". |
+| B3 / C4 PDF illeggibile | Risolto | `app/js/pdf.js` con tabella a capo su più pagine, caratteri tipografici conservati, formati italiani. Test: `test/unit/pdf.test.mjs` (testo estratto con pdftotext) e controllo visivo. |
+| B4 / C3 numerazione fatture | Risolto | Emissione atomica in una sola transazione, idempotente; fatture non modificabili né eliminabili; numeri annullati registrati e mai riusati; contatore per anno. Test: 8 emissioni simultanee → un solo numero. |
+| B5 / A1 validazione | Risolto | `validaPreventivo`/`validaProfilo`/`validaCliente` (P.IVA, CF, IBAN, email, date, limiti) prima di ogni salvataggio, errori sul campo. |
+| B6 privacy | Risolto | Pagine Privacy, Condizioni d'uso e Guida nell'app; nessun servizio esterno (font inclusi). |
+| A2 formula injection | Risolto | `testoSicuroPerFoglio` su CSV e XLSX. Test: `test/unit/esporta.test.mjs`. |
+| A3 interfacce duplicate | Risolto | Rimosse Streamlit e FastAPI; un'unica app in `app/`. |
+| A4 test e CI | Risolto | 41 test unitari, 7 scenari e2e su desktop, Android (Chromium) e iPhone (WebKit); CI su GitHub Actions. |
+| A5 dipendenze vulnerabili | Risolto | `npm audit`: 0 vulnerabilità (controllato anche in CI). |
+| A6 virgola mobile | Risolto | Importi in centesimi interi, arrotondamento commerciale con BigInt, IVA per aliquota. |
+| A7 funzioni fiscali | In gran parte | Forfettario (dicitura, bollo), rivalsa INPS/cassa, ritenuta d'acconto. Manca la fattura elettronica XML/SdI. |
+| A8 osservabilità | Parziale | Registro errori locale copiabile; nessuna telemetria (scelta di privacy). |
+| M1, M2, M7 server | Non più applicabili | Nessun server. CSP restrittiva nella pagina. |
+| M3 orologio del server | Risolto | Date dal dispositivo dell'utente. |
+| M4 errori fuorvianti | Risolto | Messaggi comprensibili, nessun salvataggio parziale (transazioni). |
+| M5 Google Fonts | Risolto | Font inclusi nell'app. |
+| M6 documentazione | Risolto | `README.md`, `MANUALE.md` riscritti. |
+| M8 utente singolo | Accettato | Un profilo per dispositivo: coerente con l'uso previsto. |
+| M9 formati italiani | Risolto | Importi `1.234,56 €`, date `gg/mm/aaaa`. |
+| L1–L7 | Risolti o non più applicabili | Codice Python rimosso; storico filtrato in memoria (adeguato fino a migliaia di documenti). |
+
+### Limiti residui (da conoscere)
+
+1. **iPhone/iPad**: nessun APK possibile; l'app si installa gratis da Safari
+   (PWA). Una vera app iOS richiede l'account sviluppatore Apple (99 €/anno).
+2. **Dati per dispositivo**: nessuna sincronizzazione automatica; si spostano
+   con il backup. Senza backup, perdere il telefono significa perdere i dati.
+3. **Chiave di firma APK di test** inclusa nel repository: adeguata per il test,
+   non per la distribuzione pubblica (vedi README, "Firma dell'APK").
+4. **Fattura elettronica**: il PDF resta una copia di cortesia.
+5. **Vendita**: servirebbero account, sincronizzazione e pagamenti, cioè un
+   server (non gratuito) o un servizio esterno.
+6. **Render**: la vecchia configurazione è stata rimossa; se esiste ancora un
+   servizio su Render, va eliminato dal suo pannello.
