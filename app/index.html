@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <!--CSP-->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0f6b4c">
+  <meta name="description" content="Preventivi e fatture di cortesia in PDF, gratis e senza account: i dati restano sul tuo dispositivo.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Preventivi">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <title>Generatore di Preventivi</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/font.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="salta-contenuto" href="#contenuto">Vai al contenuto</a>
+  <header class="intestazione">
+    <a class="marchio" href="#/">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0f6b4c"/><path d="M10 8h9l4 4v12H10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13 16h7M13 20h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Preventivi</span>
+    </a>
+    <nav class="menu" aria-label="Menu principale">
+      <a href="#/" data-menu="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
+      </a>
+      <a href="#/nuovo" data-menu="nuovo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nuovo</span>
+      </a>
+      <a href="#/storico" data-menu="storico">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg><span>Storico</span>
+      </a>
+      <a href="#/clienti" data-menu="clienti">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg><span>Clienti</span>
+      </a>
+      <a href="#/impostazioni" data-menu="impostazioni">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Impostazioni</span>
+      </a>
+    </nav>
+  </header>
+  <main id="contenuto" class="contenuto-principale" tabindex="-1">
+    <p class="caricamento">Caricamento…</p>
+    <noscript><p>Per usare l'app attiva JavaScript nel browser.</p></noscript>
+  </main>
+  <footer class="pie">
+    <span>Generatore di Preventivi · versione <span id="versione-app"></span></span>
+    <span><a href="#/info/privacy">Privacy</a> · <a href="#/info/termini">Condizioni d'uso</a> · <a href="#/info/guida">Guida</a></span>
+  </footer>
+  <div id="notifiche" class="notifiche" aria-live="polite"></div>
+</body>
+</html>

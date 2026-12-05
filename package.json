@@ -4,7 +4,7 @@
   "private": true,
   "description": "Preventivi e fatture di cortesia in PDF: app web local-first (browser, PWA, APK Android).",
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=20"
   },
@@ -13,8 +13,8 @@
     "dev": "npm run build && node scripts/serve.mjs",
     "test": "node --test test/unit/*.test.mjs",
     "e2e": "npm run build && playwright test",
-    "lint": "node --check app/js/*.js app/js/viste/*.js scripts/*.mjs",
-    "android:sync": "npm run build && cap sync android"
+    "lint": "for f in app/js/*.js app/js/viste/*.js app/sw.js scripts/*.mjs test/unit/*.mjs; do node --check $f || exit 1; done",
+    "android:sync": "node scripts/build.mjs --android && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "9.1.0",

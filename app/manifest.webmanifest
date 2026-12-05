@@ -1,0 +1,19 @@
+{
+  "name": "Generatore di Preventivi",
+  "short_name": "Preventivi",
+  "description": "Preventivi e fatture di cortesia in PDF, gratis e senza account: i dati restano sul tuo dispositivo.",
+  "lang": "it",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef1ef",
+  "theme_color": "#0f6b4c",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
