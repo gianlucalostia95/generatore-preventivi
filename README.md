@@ -1,112 +1,105 @@
-# 🧾 Generatore di Preventivi
+# Generatore di Preventivi
 
-Applicazione web locale per creare preventivi professionali in PDF, con
-anagrafica clienti, profilo mittente riutilizzabile, IVA impostabile per
-singola voce di spesa, storico dei preventivi e generazione delle relative
-fatture. Scritta in Python con [Streamlit](https://streamlit.io) e
-[FPDF2](https://pypi.org/project/fpdf2/), con un database locale SQLite
-(nessun servizio esterno, nessun account richiesto: i tuoi dati restano solo
-sul tuo computer).
+App gratuita per creare **preventivi** e **fatture di cortesia** in PDF, con
+rubrica clienti, storico con gli stati (emesso, accettato, fatturato, pagato)
+ed esportazione in Excel. Funziona su **Android** (APK), **iPhone/iPad** (app
+dalla schermata Home), **computer** (browser) e anche **senza connessione**.
 
-## Funzionalita'
+Non ci sono server, account o costi: i dati restano sul dispositivo
+(IndexedDB) e si spostano da un dispositivo all'altro con il backup.
 
-- **Profilo Mittente**: inserisci una volta sola i tuoi dati aziendali
-  (nome, P.IVA, indirizzo, contatti, IBAN); verranno proposti automaticamente
-  in ogni nuovo preventivo.
-- **Anagrafica Clienti**: salva, cerca, modifica ed elimina i clienti, cosi'
-  da selezionarli da un menu invece di reinserirli ogni volta.
-- **Voci di spesa con IVA per riga**: ogni voce puo' avere una propria
-  aliquota IVA (es. una riga al 22% e un'altra al 10%); il riepilogo mostra
-  il totale IVA suddiviso per aliquota.
-- **PDF pronto da inviare**: genera e scarica il preventivo in PDF con un
-  click, salvato automaticamente nello storico.
-- **Storico Preventivi**: consulta, filtra (per cliente, numero, data,
-  importo, stato), duplica o modifica i preventivi passati; esporta l'elenco
-  in CSV.
-- **Fatturazione**: trasforma un preventivo in fattura con numerazione
-  progressiva dedicata e genera il PDF corrispondente.
+## Dove si usa
 
-## Requisiti
+| Dispositivo | Come |
+|---|---|
+| Computer | Apri il sito: `https://gianlucalostia95.github.io/generatore-preventivi/` |
+| Android | Scarica l'APK dalla [release `apk-latest`](https://github.com/gianlucalostia95/generatore-preventivi/releases/tag/apk-latest) e installalo (consenti "origini sconosciute") |
+| iPhone / iPad | Apri il sito con Safari › Condividi › **Aggiungi alla schermata Home** |
 
-- [Python 3.10 o superiore](https://www.python.org/downloads/) (durante
-  l'installazione su Windows, spunta "Add python.exe to PATH")
+Apple non permette di installare APK né app fuori dall'App Store senza un
+account sviluppatore a pagamento: su iOS l'app è la stessa del sito,
+installata come PWA (a schermo intero, offline).
 
-Non serve nient'altro: il database e' un singolo file SQLite creato
-automaticamente al primo avvio, incluso in Python.
+## Funzionalità
 
-## Installazione
+- Profilo del mittente con regime **ordinario** o **forfettario** (dicitura di
+  legge, niente IVA, bollo automatico da 2 € sopra 77,47 €), **rivalsa INPS** o
+  contributo cassa, **ritenuta d'acconto** per clienti sostituti d'imposta.
+- Voci con quantità decimali e IVA per riga; IVA calcolata sull'imponibile di
+  ogni aliquota; importi in centesimi interi (nessun errore di arrotondamento).
+- Controlli su P.IVA, codice fiscale, IBAN ed email, con errori sul campo.
+- Ciclo di vita: preventivo emesso → accettato → fattura emessa (con sconto
+  facoltativo) → pagata, con annullamenti. Numerazione delle fatture
+  progressiva per anno, assegnata in modo atomico e mai riutilizzata.
+- PDF con testo a capo, più pagine, caratteri accentati e tipografici, nota
+  "documento di cortesia" sulle fatture.
+- Storico con ricerca e filtri, esportazione Excel (.xlsx) e CSV protetti
+  dalle formule malevole.
+- Backup e ripristino in un file JSON, promemoria di backup, cancellazione di
+  tutti i dati, registro errori locale.
 
-```bash
-git clone <url-di-questo-repository>
-cd creazione_preventivi
-python -m venv venv
-```
+## Sviluppo
 
-Attiva l'ambiente virtuale:
-
-- **Windows (PowerShell)**: `.\venv\Scripts\Activate.ps1`
-- **macOS / Linux**: `source venv/bin/activate`
-
-Installa le dipendenze:
+Requisiti: Node.js 22 o superiore (24 per i comandi di Capacitor).
 
 ```bash
-pip install -r requirements.txt
+npm ci
 ```
-
-### Windows: installazione guidata
-
-In alternativa ai comandi sopra, fai doppio click su **`installa.bat`**:
-crea l'ambiente virtuale e installa tutte le dipendenze automaticamente.
-
-## Avvio dell'applicazione
-
-Con l'ambiente virtuale attivo:
 
 ```bash
-streamlit run Generazione_Preventivo.py
+npm run dev        # build e server locale su http://localhost:8080
 ```
 
-L'app si apre automaticamente nel browser su `http://localhost:8501`.
-
-### Windows: avvio rapido
-
-- Doppio click su **`avvia_preventivi.bat`** per avviare il server e aprire
-  il browser in un solo passaggio.
-- Oppure esegui una sola volta **`crea_icona_desktop.bat`** per creare
-  un'icona **"Generatore Preventivi"** sul Desktop: da quel momento basta
-  un doppio click sull'icona, anche dopo un riavvio del PC. Il server viene
-  avviato senza finestre extra (nessun prompt dei comandi visibile).
-
-Per fermare il server avviato in questo modo (nascosto, senza finestra),
-usa **`ferma_preventivi.bat`**.
-
-## Struttura del progetto
-
-```
-Generazione_Preventivo.py   Pagina principale: crea un nuovo preventivo
-pages/
-  1_Anagrafica_Clienti.py   Gestione clienti salvati
-  2_Profilo_Mittente.py     Dati della propria azienda/attivita'
-  3_Storico_Preventivi.py   Storico, filtri, duplicazione, fatturazione
-database.py                 Accesso al database SQLite locale (preventivi.db)
-pdf_generator.py             Generazione dei PDF (preventivi e fatture)
-requirements.txt            Dipendenze Python
+```bash
+npm test           # test unitari (calcoli, archivio, PDF, export)
 ```
 
-## Guida completa
+```bash
+npm run e2e        # test end-to-end con Playwright
+```
 
-Per una guida passo-passo all'uso di ogni pagina (profilo mittente,
-anagrafica clienti, storico preventivi, fatturazione, ecc.) vedi
-[MANUALE.md](MANUALE.md).
+Struttura:
 
-## Dati e privacy
+- `app/` – sorgenti dell'app (HTML, CSS, moduli JavaScript senza bundler)
+  - `js/modello.js` calcoli fiscali e validazioni (logica pura)
+  - `js/db.js` archivio IndexedDB, numerazione, backup
+  - `js/pdf.js` generazione dei PDF (jsPDF)
+  - `js/viste/` le pagine dell'interfaccia
+- `scripts/build.mjs` – crea `www/` (sito e contenuto dell'APK)
+- `android/` – progetto Android generato da Capacitor
+- `test/` – test unitari (`node --test`) ed end-to-end (Playwright)
+- `strumenti/migra_da_sqlite.py` – importa i dati della vecchia versione Python
 
-Tutti i dati (profilo mittente, clienti, preventivi) vengono salvati in un
-unico file locale, `preventivi.db`, creato automaticamente nella cartella del
-progetto al primo avvio. Non viene inviato nulla a servizi esterni. Questo
-file **non e' incluso nel repository** (vedi `.gitignore`): ogni persona che
-scarica il progetto parte con un database vuoto.
+## Pubblicazione (GitHub Actions, gratuito)
 
-## Licenza
+Il workflow `.github/workflows/ci.yml` a ogni push esegue i test e compila
+l'APK; sul branch `main` pubblica anche il sito su GitHub Pages e aggiorna
+l'APK nella release `apk-latest`.
 
-Distribuito con licenza MIT, vedi [LICENSE](LICENSE).
+Da fare **una sola volta**: *Settings › Pages › Build and deployment ›
+Source: GitHub Actions*.
+
+### Firma dell'APK
+
+Senza configurazione l'APK è firmato con la chiave di **test** inclusa nel
+repository (`android/app/chiave-test.jks`): va bene per provare e far provare
+l'app, ma chiunque può firmare APK con la stessa chiave. Per usare una chiave
+personale, crea un keystore e aggiungi questi segreti del repository
+(*Settings › Secrets and variables › Actions*): `ANDROID_KEYSTORE_BASE64`
+(il file `.jks` in base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`. Cambiando chiave, l'app già installata va
+disinstallata prima di installare la nuova: **fai prima un backup**.
+
+## Dati della vecchia versione (Python)
+
+```bash
+python strumenti/migra_da_sqlite.py preventivi.db backup_migrato.json
+```
+
+Poi nell'app: *Impostazioni › Ripristina da backup*.
+
+## Avvertenze
+
+Le fatture prodotte sono **copie di cortesia**: la fattura valida ai fini
+fiscali è quella elettronica trasmessa allo SdI. Le impostazioni fiscali vanno
+verificate con il proprio commercialista. Licenza: MIT.

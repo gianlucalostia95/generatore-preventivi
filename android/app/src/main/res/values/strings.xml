@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Preventivi</string>
+    <string name="title_activity_main">Preventivi</string>
+    <string name="package_name">it.generatorepreventivi.app</string>
+    <string name="custom_url_scheme">it.generatorepreventivi.app</string>
+</resources>

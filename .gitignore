@@ -18,3 +18,9 @@ certs/
 # File di sistema
 .DS_Store
 Thumbs.db
+
+# Node / build
+node_modules/
+www/
+test-results/
+playwright-report/

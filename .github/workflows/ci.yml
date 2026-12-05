@@ -1,0 +1,131 @@
+# Test, pubblicazione del sito (GitHub Pages) e APK Android.
+# Tutto gratuito per i repository pubblici.
+name: CI e pubblicazione
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Controllo sintassi
+        run: npm run lint
+      - name: Strumenti per verificare il testo dei PDF
+        run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+      - name: Test unitari
+        run: npm test
+      - name: Vulnerabilita' note nelle dipendenze
+        run: npm audit --audit-level=high
+      - name: Browser per i test
+        run: npx playwright install --with-deps chromium webkit
+      - name: Test end-to-end (desktop, Android, iPhone)
+        run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapporto-playwright
+          path: playwright-report/
+          retention-days: 14
+
+  sito:
+    name: Sito (GitHub Pages)
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblica.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: pubblica
+        uses: actions/deploy-pages@v4
+
+  android:
+    name: APK Android
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Prepara i file dell'app
+        run: npm run android:sync
+      - name: Chiave di firma personale (facoltativa, dai segreti del repository)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/chiave.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/chiave.jks" >> "$GITHUB_ENV"
+      - name: Compila l'APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 2.0.${{ github.run_number }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          # Variabili vuote = chiave di test inclusa nel repository
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || unset ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../generatore-preventivi.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-android
+          path: generatore-preventivi.apk
+          retention-days: 30
+      - name: Pubblica l'APK nella release "apk-latest"
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTE="APK Android aggiornato automaticamente dal commit ${GITHUB_SHA::7} (build ${{ github.run_number }}). Scarica generatore-preventivi.apk, aprilo sul telefono e consenti l'installazione. Per iPhone/iPad usa il sito (Safari > Condividi > Aggiungi alla schermata Home)."
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest generatore-preventivi.apk --clobber
+            gh release edit apk-latest --notes "$NOTE"
+          else
+            gh release create apk-latest generatore-preventivi.apk --title "App Android (ultima versione)" --notes "$NOTE" --latest
+          fi
