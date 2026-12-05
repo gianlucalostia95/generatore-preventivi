@@ -15,9 +15,15 @@ export function appNativa() {
   return Boolean(globalThis.Capacitor?.isNativePlatform?.());
 }
 
+const plugins = new Map();
 function plugin(nome) {
   const cap = globalThis.Capacitor;
-  return cap?.Plugins?.[nome] || cap?.registerPlugin?.(nome);
+  if (!plugins.has(nome)) {
+    const p = cap?.registerPlugin ? cap.registerPlugin(nome) : cap?.Plugins?.[nome];
+    if (!p) throw new Error(`Funzione del telefono non disponibile (${nome}).`);
+    plugins.set(nome, p);
+  }
+  return plugins.get(nome);
 }
 
 // ---------------------------------------------------------------------------

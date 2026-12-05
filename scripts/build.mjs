@@ -52,7 +52,13 @@ const csp = [
   "form-action 'none'",
 ].join("; ");
 const indice = join(uscita, "index.html");
-writeFileSync(indice, readFileSync(indice, "utf8").replace("<!--CSP-->", `<meta http-equiv="Content-Security-Policy" content="${csp}">`));
+let html = readFileSync(indice, "utf8").replace("<!--CSP-->", `<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+if (android) {
+  // Runtime di Capacitor: collega l'app ai plugin nativi (file, condivisione).
+  copia("@capacitor/core/dist/capacitor.js", "vendor/capacitor.js");
+  html = html.replace('<script type="module" src="js/main.js"></script>', '<script src="vendor/capacitor.js"></script>\n  <script type="module" src="js/main.js"></script>');
+}
+writeFileSync(indice, html);
 
 // Elenco dei file e impronta del contenuto (versione della cache offline)
 function tutti(cartella) {
