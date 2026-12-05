@@ -142,9 +142,12 @@ function registraServiceWorker() {
       });
     });
   }).catch((e) => db.registraErrore("Registrazione service worker non riuscita", e?.stack || String(e)));
+  // Ricarica solo quando una nuova versione sostituisce quella in uso (non
+  // alla prima installazione, che non cambia nulla per l'utente).
+  const avevaVersione = Boolean(navigator.serviceWorker.controller);
   let ricaricato = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (ricaricato || ciSonoModifiche()) return;
+    if (!avevaVersione || ricaricato || ciSonoModifiche()) return;
     ricaricato = true;
     location.reload();
   });
