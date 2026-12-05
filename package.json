@@ -1,0 +1,39 @@
+{
+  "name": "generatore-preventivi",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Preventivi e fatture di cortesia in PDF: app web local-first (browser, PWA, APK Android).",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && node scripts/serve.mjs",
+    "test": "node --test test/unit/*.test.mjs",
+    "e2e": "npm run build && playwright test",
+    "lint": "node --check app/js/*.js app/js/viste/*.js scripts/*.mjs",
+    "android:sync": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.0",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.2",
+    "@fontsource/archivo": "5.3.0",
+    "@fontsource/figtree": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "fflate": "0.8.3",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.9"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.0",
+    "@playwright/test": "1.63.0",
+    "fake-indexeddb": "6.2.9"
+  },
+  "overrides": {
+    "tar": "8.1.2"
+  }
+}
